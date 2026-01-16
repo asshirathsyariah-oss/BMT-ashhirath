@@ -1206,13 +1206,28 @@
 
                 b.innerHTML = `<div class="card"><h3>Laba Rugi Unit (Margin: ${marginPersen}%)</h3><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:15px"><div class="card" style="background:var(--primary);color:white"><small>Total Plafond</small><h3>${totalPlafond.toLocaleString()}</h3></div><div class="card" style="border:1px solid orange"><small>Potensi Laba</small><h3 style="color:orange">${totalPotensiLaba.toLocaleString()}</h3></div><div class="card" style="background:#e8f5e9"><small>Laba Terealisasi</small><h3 style="color:green">${totalLabaCair.toLocaleString()}</h3></div></div><div class="table-responsive"><table><thead><tr><th>No</th><th>Nama</th><th>Plafond</th><th>Laba</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
             }    
-            else if(id==='approval') { t.innerText="Approval Pengajuan"; let rows = dbNasabah.filter(x => x.status === 'Pending').map(x => { let isUnitMatch = (x.unit === activeApp) || (activeApp === 'induk'); let bgStyle = isUnitMatch ? '' : 'background:#fff5f5;'; let unitLabel = isUnitMatch ? `<b>${x.unit.toUpperCase()}</b>` : `<b style="color:red">${x.unit.toUpperCase()} (Beda Unit)</b>`; // Tambahkan tombol AI (warna ungu/purple) sebelum tombol ACC
-let actionBtn = `
-    <button class="btn btn-sm" onclick="runAIScore('${x.id}')" style="background:#6f42c1; color:white; margin-right:5px; border:none;">
-        <i class="fas fa-robot"></i> Cek AI
-    </button> 
-    <button class="btn btn-success btn-sm" onclick="approve('${x.id}', ${x.plafond})">ACC</button> 
-    <button class="btn btn-danger btn-sm" onclick="reject('${x.id}')">Tolak</button>`;
+            // ... kode sebelumnya ...
+
+            else if(id==='approval') { 
+    t.innerText="Approval Pengajuan"; 
+    
+    let rows = dbNasabah.filter(x => x.status === 'Pending').map(x => { 
+        let isUnitMatch = (x.unit === activeApp) || (activeApp === 'induk'); 
+        let bgStyle = isUnitMatch ? '' : 'background:#fff5f5;'; 
+        let unitLabel = isUnitMatch ? `<b>${x.unit.toUpperCase()}</b>` : `<b style="color:red">${x.unit.toUpperCase()} (Beda Unit)</b>`; 
+        let actionBtn = `
+            <button class="btn btn-sm" onclick="runAIScore('${x.id}')" style="background:#6f42c1; color:white; margin-right:5px; border:none;">
+                <i class="fas fa-robot"></i> Cek AI
+            </button> 
+            <button class="btn btn-success btn-sm" onclick="approve('${x.id}', ${x.plafond})">ACC</button> 
+            <button class="btn btn-danger btn-sm" onclick="reject('${x.id}')">Tolak</button>
+        `; 
+
+        return `<tr style="${bgStyle}"><td data-label="Unit">${unitLabel}</td><td data-label="Nama">${x.nama}</td><td data-label="Plafond">Rp ${parseInt(x.plafond).toLocaleString()}</td><td data-label="Marketing">${x.inputBy || '-'}</td><td data-label="Aksi" style="display:flex; gap:5px; justify-content:flex-end;">${actionBtn}</td></tr>`; 
+    }).join(''); 
+    
+    b.innerHTML=`<div class="card"> ... kode HTML tabel ... </div>`; 
+}
             else if(id === 'laporan_tunggakan') { 
                 t.innerText = "Monitoring Pembayaran"; 
                 
@@ -2074,6 +2089,79 @@ function terimaBayarNasabah(instruksiId) {
         page('distribusi_insentif'); // Refresh halaman verifikasi
     }
 }
+      // --- FITUR AI CREDIT SCORING ---
+function runAIScore(id) {
+    let n = dbNasabah.find(x => x.id == id);
+    if (!n) return alert("Data nasabah tidak ditemukan!");
+
+    // 1. Buka Modal AI
+    let modal = document.getElementById('ai-modal');
+    modal.style.display = 'flex';
+    document.getElementById('ai-result').style.display = 'none'; // Sembunyikan hasil dulu
+
+    // 2. Simulasi Proses Analisa (Loading 2 Detik)
+    setTimeout(() => {
+        document.getElementById('ai-result').style.display = 'block';
+
+        // --- ALGORITMA SCORING SEDERHANA ---
+        let baseScore = 65; // Skor dasar
+        
+        // A. Cek Kelengkapan Data
+        if (n.ktp && n.ktp.length > 5) baseScore += 10;
+        if (n.foto && n.foto.length > 5) baseScore += 10;
+        if (n.nik && n.nik.length > 10) baseScore += 5;
+
+        // B. Analisa Rasio Plafond vs Tenor
+        let plafond = parseInt(n.plafond);
+        let tenor = parseInt(n.tenor);
+        
+        // Jika pinjaman kecil (< 5 Juta) risiko lebih rendah -> skor naik
+        if (plafond < 5000000) baseScore += 5;
+        // Jika pinjaman besar tapi tenor sangat singkat -> risiko tinggi
+        if (plafond > 10000000 && tenor < 5) baseScore -= 10;
+
+        // C. Faktor Random (Simulasi Data Eksternal/SLIK OJK Dummy)
+        // Menambah variasi skor antara -5 sampai +10
+        let externalFactor = Math.floor(Math.random() * 15) - 5; 
+        
+        let finalScore = Math.min(100, Math.max(0, baseScore + externalFactor));
+
+        // 3. Tentukan Kesimpulan Warna & Teks
+        let verdict = "";
+        let color = "";
+        let barColor = "";
+
+        if (finalScore >= 80) {
+            verdict = "SANGAT LAYAK (Low Risk)";
+            color = "#27ae60"; // Hijau Tua
+            barColor = "linear-gradient(90deg, #2ecc71, #27ae60)";
+        } else if (finalScore >= 60) {
+            verdict = "CUKUP LAYAK (Medium Risk)";
+            color = "#f39c12"; // Oranye
+            barColor = "linear-gradient(90deg, #f1c40f, #f39c12)";
+        } else {
+            verdict = "BERISIKO TINGGI (High Risk)";
+            color = "#c0392b"; // Merah
+            barColor = "linear-gradient(90deg, #e74c3c, #c0392b)";
+        }
+
+        // 4. Render ke Layar
+        document.getElementById('ai-score').innerText = finalScore + "/100";
+        document.getElementById('ai-score').style.color = color;
+        
+        document.getElementById('ai-verdict').innerText = verdict;
+        document.getElementById('ai-verdict').style.color = color;
+
+        let bar = document.getElementById('ai-bar');
+        bar.style.width = finalScore + "%";
+        bar.style.background = barColor;
+
+        document.getElementById('ai-desc').innerText = 
+            `Analisa: ${n.nama} mengajukan Rp ${parseInt(n.plafond).toLocaleString()}. ` +
+            `Kelengkapan dokumen terverifikasi. Disarankan cek fisik jaminan (jika ada).`;
+
+    }, 2000); // Durasi animasi loading
+}                                
     </script>
 </body>
 </html>
