@@ -500,7 +500,7 @@
             } catch(e) { console.error("Firebase Error:", e); }
         }
 
-        function initDefaultData() { if(dbDana.length === 0) dbDana = [ {id: 1, date: Date.now(), unit: 'sps', amount: , status: 'Approved', desc: 'Modal Awal'} ]; }
+        function initDefaultData() { if(dbDana.length === 0) dbDana = [ {id: 1, date: Date.now(), unit: 'sps', amount: 0, status: 'Approved', desc: 'Modal Awal'} ]; }
         
         async function saveToCloud() {
             const status = document.getElementById('sync-status'); 
