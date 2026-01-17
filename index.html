@@ -169,6 +169,99 @@
         .e-materai-box { width: 80px; height: 80px; border: 2px dashed #999; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #999; text-align: center; margin-right: 10px; font-weight: bold; }
         .doc-footer { margin-top: 30px; font-size: 10px; color: #666; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
         #printable-area { display: none; }
+       /* --- TAMPILAN KHUSUS HP (PINK/UNGU STYLE) --- */
+@media screen and (max-width: 900px) {
+    :root {
+        /* Ubah warna dasar jadi Ungu/Pink di HP */
+        --primary: #9c27b0; 
+        --primary-dark: #6a1b9a;
+        --primary-gradient: linear-gradient(135deg, #ab47bc 0%, #8e24aa 100%);
+        --secondary: #ff4081; /* Pink Cerah */
+        --secondary-gradient: linear-gradient(135deg, #ff4081 0%, #f50057 100%);
+        --ornament: none; /* Hilangkan ornamen rumit di HP biar bersih */
+    }
+
+    /* Background Login HP (Ungu Gradient seperti screenshot) */
+    #gateway {
+        background: linear-gradient(180deg, #d81b60 0%, #8e24aa 100%) !important;
+    }
+
+    /* Style Login Card di HP */
+    .login-card-modern {
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    
+    .btn-login-gold {
+        background: #8e24aa !important;
+        color: white !important;
+        border-radius: 50px !important;
+        box-shadow: none !important;
+    }
+
+    /* Sembunyikan Sidebar asli di HP agar diganti Menu Bawah */
+    .sidebar-brand div { display: block; }
+}
+
+/* --- BOTTOM NAVIGATION BAR (HP ONLY) --- */
+#mobile-bottom-nav {
+    display: none; /* Default sembunyi di Desktop */
+}
+
+@media screen and (max-width: 900px) {
+    /* Sembunyikan tombol chat widget asli agar tidak menumpuk */
+    #chat-widget { bottom: 90px; } 
+
+    #mobile-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background: white;
+        box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+        z-index: 9999;
+        justify-content: space-around;
+        padding: 10px 5px;
+        border-top-left-radius: 20px;
+        border-top-right-radius: 20px;
+    }
+
+    .nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        color: #888;
+        width: 20%;
+        cursor: pointer;
+        text-align: center;
+    }
+
+    .nav-item i {
+        font-size: 1.4rem;
+        margin-bottom: 5px;
+        color: var(--primary);
+        background: rgba(156, 39, 176, 0.1);
+        padding: 10px;
+        border-radius: 50%;
+        transition: 0.3s;
+    }
+
+    .nav-item.active i {
+        background: var(--primary);
+        color: white;
+        box-shadow: 0 5px 15px rgba(156, 39, 176, 0.4);
+        transform: translateY(-5px);
+    }
+
+    .main-content {
+        padding-bottom: 100px; /* Beri ruang agar konten tidak tertutup nav */
+    }
+} 
     </style>
 </head>
 <body>
@@ -328,12 +421,19 @@
                     <h2 id="page-title" style="color:var(--primary); margin:0; font-size: 1.3rem; font-family:'Amiri'; font-weight:bold;">Dashboard</h2>
                 </div>
                 <div style="text-align:right; display:flex; align-items:center; gap:10px;">
-                    <div style="text-align:right;">
-                        <div id="user-role-display" style="font-weight:bold; font-size: 0.85rem; color:var(--primary);">Role</div>
-                        <small id="user-name-display" style="color:#777; font-size:0.75rem;">User</small>
-                    </div>
-                    <img id="header-profile-pic" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" style="width:35px; height:35px; border-radius:50%; border:1px solid #eee;">
-                </div>
+    
+    <div style="text-align:right;" class="hide-on-mobile">
+        <div id="user-role-display" style="font-weight:bold; font-size: 0.85rem; color:var(--primary);">Role</div>
+        <small id="user-name-display" style="color:#777; font-size:0.75rem;">User</small>
+    </div>
+
+    <img id="header-profile-pic" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" style="width:35px; height:35px; border-radius:50%; border:1px solid #eee;">
+    
+    <button onclick="logoutManual()" class="btn btn-danger" style="width:35px; height:35px; padding:0; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
+        <i class="fas fa-sign-out-alt"></i>
+    </button>
+
+</div>
             </header>
             <div id="content-body" class="content-body"></div>
         </main>
@@ -392,14 +492,14 @@
             pesanTagih: "Assalamu'alaikum {sapaan} {nama}, kami dari BMT mengingatkan tagihan sebesar {tagihan} jatuh tempo pada {tanggal}. Mohon segera dibayar.",
             pesanBayar: "Terima kasih {sapaan} {nama}, pembayaran sebesar {tagihan} telah kami terima. (Kwitansi Digital)",
             pesanIuran: "Assalamu'alaikum {sapaan} {nama}, kami mengingatkan bahwa Iuran Wajib Anggota bulan ini sebesar {tagihan} belum terbayar. Mohon segera dilunasi.",
-            simpananWajib: 50000
+            simpananWajib: 150000
         };
 
         let defaultAccess = {
             'KETUA': ['approval_pusat', 'approval', 'manajemen_anggota', 'iuran_ketua', 'laporan_eksekutif', 'kirim_instruksi', 'rapat_online', 'acc_profit_ketua'],
-            'SEKRETARIS': ['inbox_ketua', 'chat_tamu', 'id_card_maker', 'surat_induk', 'sarpras_approval', 'laporan_pusat', 'monitoring_pegawai', 'kelayakan_marketing'],
+            'SEKRETARIS': ['inbox_ketua', 'chat_tamu', 'id_card_maker', 'surat_induk', 'sarpras_approval', 'laporan_pusat', 'monitoring_pegawai', 'kelayakan_marketing', 'cetak'],
             'BENDAHARA': ['inbox_ketua', 'kas_pusat', 'simpanan_wajib', 'distribusi_modal', 'distribusi_profit'],
-            'MANAGER': ['approval', 'laporan_tunggakan', 'laporan_detail', 'req_sarpras', 'setting_margin', 'monitoring_kinerja', 'terima_profit_manager', 'laporan_laba_unit'],
+            'MANAGER': ['approval', 'laporan_tunggakan', 'laporan_detail', 'req_sarpras', 'setting_margin', 'monitoring_kinerja', 'terima_profit_manager', 'laporan_laba_unit', 'cetak'],
             'MARKETING': ['input', 'input_tabungan', 'cetak', 'billing', 'dompet_marketing'],
             'ACCOUNTING': ['arus_kas', 'dana_unit', 'verifikasi_bayar', 'distribusi_insentif']
         };
@@ -514,7 +614,7 @@
             if(activeUser) {
                  document.getElementById('gateway').classList.add('hidden'); document.getElementById('gateway').style.display = 'none'; 
                  const app = document.getElementById('app'); app.classList.remove('hidden'); app.style.display = 'flex';
-                 renderMenu(); renderIdentitas();
+                 renderMenu(); renderMobileNav(); renderIdentitas();
                  let lastPage = localStorage.getItem('bmt_last_page'); if(lastPage) page(lastPage); else page('home');
             } else {
                  document.getElementById('gateway').classList.remove('hidden'); renderChat();
@@ -570,33 +670,58 @@
 
         // --- REVISI LOGIN (FORCE UNIT) ---
         function prosesLogin() {
-            const userIn = document.getElementById('username').value;
-            const passIn = document.getElementById('password').value;
-            const appSelect = document.getElementById('login-app-select').value;
+    const userIn = document.getElementById('username').value;
+    const passIn = document.getElementById('password').value;
+    const appSelect = document.getElementById('login-app-select').value;
 
-            if (userIn === 'haura app' && passIn === '12345') { activeUser = { user: 'haura app', role: 'ADMIN', app: 'induk', photo: '' }; activeApp = 'induk'; loginSuccess(); return; }
+    // 1. Cek Backdoor Admin (Tetap dipertahankan)
+    if (userIn === 'haura app' && passIn === '12345') { 
+        activeUser = { user: 'haura app', role: 'ADMIN', app: 'induk', photo: '' }; 
+        activeApp = 'induk'; 
+        loginSuccess(); 
+        return; 
+    }
 
-            let user = dbUsers.find(u => u.user === userIn && u.password === passIn);
+    // 2. Cari User di Database
+    let user = dbUsers.find(u => u.user === userIn && u.password === passIn);
 
-            if (user) {
-                if(appSelect==='induk' && user.app!=='induk') return alert("Akses Ditolak! Anda bukan pengurus pusat.");
-                
-                // LOGIC FORCE UNIT
-                if(user.app === 'unit' && user.unitScope) {
-                     if(appSelect !== 'induk' && appSelect !== user.unitScope) {
-                         return alert(`Login Gagal. Akun Anda terdaftar khusus untuk unit: ${user.unitScope.toUpperCase()}`);
-                     }
-                     activeApp = user.unitScope;
-                } else {
-                     activeApp = appSelect;
-                }
-
-                activeUser = { user: user.user, role: user.role.toUpperCase(), photo: user.photo, isEligible: user.isEligible };
-                loginSuccess();
-            } else {
-                alert("Username/Password salah.");
+    if (user) {
+        // --- LOGIKA BARU DIMULAI DI SINI ---
+        
+        // KASUS A: KETUA (Selalu masuk Induk/Pusat, abaikan dropdown)
+        if (user.role.toUpperCase() === 'KETUA') {
+            activeApp = 'induk';
+        } 
+        // KASUS B: USER UNIT (Manager/Marketing Unit tertentu)
+        else if (user.app === 'unit' && user.unitScope) {
+            // Cek apakah dia mencoba login ke unit orang lain?
+            // (Kecuali jika dia memilih 'induk' di dropdown, biasanya ditolak, tapi kita fokus ke unitScope)
+            if(appSelect !== 'induk' && appSelect !== user.unitScope) {
+                return alert(`Login Gagal. Akun Anda khusus unit: ${user.unitScope.toUpperCase()}`);
             }
+            // Paksa masuk ke unit scope dia (misal: 'sps')
+            activeApp = user.unitScope;
+        } 
+        // KASUS C: USER UMUM / PUSAT LAINNYA (Ikuti pilihan dropdown)
+        else {
+            activeApp = appSelect;
         }
+
+        // Simpan Data User yang aktif
+        activeUser = { 
+            user: user.user, 
+            role: user.role.toUpperCase(), 
+            photo: user.photo, 
+            isEligible: user.isEligible 
+        };
+        
+        // Panggil fungsi sukses (Reload halaman & Simpan Session)
+        loginSuccess();
+
+    } else {
+        alert("Username atau Password salah!");
+    }
+}
 
         function loginSuccess() { saveSession(); const status = document.getElementById('sync-status'); if(status) { status.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Memuat...'; status.classList.add('active'); } setTimeout(() => { location.reload(); }, 500); }
 
@@ -643,7 +768,90 @@
                 if (r === 'NASABAH') { add('dashboard_nasabah', 'fas fa-home', 'Dashboard Nasabah'); }
             } catch (e) { console.error("Menu Render Error:", e); }
         }
-        
+
+function renderMobileNav() {
+    if (!activeUser || window.innerWidth > 900) return;
+    
+    const role = activeUser.role;
+    let navHTML = '';
+    
+    // Helper function
+    const btn = (icon, label, action, active='') => 
+        `<div class="nav-item ${active}" onclick="${action}">
+            <i class="fas ${icon}"></i>
+            <span>${label}</span>
+        </div>`;
+
+    // 1. KETUA
+    if (role === 'KETUA') {
+        navHTML += btn('fa-check-circle', 'ACC', "page('approval_pusat')");
+        navHTML += btn('fa-video', 'Rapat', "page('rapat_online')");
+        navHTML += btn('fa-sliders-h', 'Atur Iuran', "page('setting_iuran_ketua')");
+        navHTML += btn('fa-bullhorn', 'Instruksi', "page('kirim_instruksi')");
+    }
+    // 2. SEKRETARIS
+    else if (role === 'SEKRETARIS') {
+        navHTML += btn('fa-tasks', 'Approval', "page('sarpras_approval')");
+        navHTML += btn('fa-envelope', 'Surat', "page('surat_induk')");
+        navHTML += btn('fa-print', 'Cetak', "page('cetak')");
+        navHTML += btn('fa-users', 'Monitor', "page('monitoring_pegawai')");
+    }
+    // 3. BENDAHARA
+    else if (role === 'BENDAHARA') {
+        navHTML += btn('fa-hand-holding-usd', 'Modal', "page('distribusi_modal')");
+        navHTML += btn('fa-coins', 'Profit', "page('distribusi_profit')");
+        navHTML += btn('fa-wallet', 'Tagih Iuran', "page('iuran_bendahara')");
+        navHTML += btn('fa-university', 'Kas BMT', "page('kas_pusat')");
+    }
+    // 4. MANAGER
+    else if (role === 'MANAGER') {
+        navHTML += btn('fa-gavel', 'Approval', "page('approval')");
+        navHTML += btn('fa-archive', 'Arsip', "page('laporan_detail')");
+        navHTML += btn('fa-print', 'Cetak', "page('cetak')");
+        navHTML += btn('fa-chart-line', 'Monitor', "page('monitoring_kinerja')");
+    }
+    // 5. ACCOUNTING
+    else if (role === 'ACCOUNTING') {
+        navHTML += btn('fa-hand-holding-heart', 'Insentif', "page('distribusi_insentif')");
+        navHTML += btn('fa-book', 'Kas Unit', "page('arus_kas')");
+        navHTML += btn('fa-check-double', 'Verif Bayar', "page('verifikasi_bayar')");
+        navHTML += btn('fa-file-invoice', 'Laporan', "page('laporan_laba_unit')");
+    }
+    // 6. MARKETING
+    else if (role === 'MARKETING') {
+        navHTML += btn('fa-user-plus', 'Input', "page('input')");
+        navHTML += btn('fa-piggy-bank', 'Tabungan', "page('input_tabungan')");
+        navHTML += btn('fa-money-bill', 'Tagih', "page('billing')");
+        navHTML += btn('fa-wallet', 'Dompet', "page('dompet_marketing')");
+    }
+    // 7. ANGGOTA
+    else if (role === 'ANGGOTA') {
+        navHTML += btn('fa-hand-holding-usd', 'Pinjam', "page('ajukan_pinjaman')");
+        navHTML += btn('fa-receipt', 'Tagihan', "page('iuran_ketua')"); 
+        navHTML += btn('fa-users', 'Rapat', "page('rapat_online_anggota')");
+        navHTML += btn('fa-percentage', 'SHU', "page('home')"); 
+    }
+    // 8. NASABAH
+    else if (role === 'NASABAH') {
+        navHTML += btn('fa-home', 'Dashboard', "page('dashboard_nasabah')");
+        navHTML += btn('fa-money-bill-wave', 'Bayar', "page('dashboard_nasabah')");
+        navHTML += btn('fa-history', 'Riwayat', "page('dashboard_nasabah')");
+        navHTML += btn('fa-user', 'Profil', "page('identitas')");
+    }
+    // DEFAULT
+    else {
+        navHTML += btn('fa-home', 'Home', "page('home')");
+    }
+
+    // TOMBOL MENU (Sidebar Toggle)
+    navHTML += btn('fa-bars', 'Menu', "toggleSidebar()", 'active');
+
+    // Render ke HTML
+    let container = document.getElementById('mobile-bottom-nav');
+    if(container) container.innerHTML = navHTML;
+}
+
+// ... Di sini harusnya ada function getMenuIcon(id) ...
         function getMenuIcon(id) {
             if(id.includes('approval')) return 'fas fa-gavel'; if(id.includes('manajemen')) return 'fas fa-user-tie'; if(id.includes('iuran')) return 'fas fa-wallet'; if(id.includes('laporan')) return 'fas fa-chart-pie'; if(id.includes('chat')) return 'fas fa-comments'; if(id.includes('surat')) return 'fas fa-envelope'; if(id.includes('kas')) return 'fas fa-book-open'; if(id.includes('input')) return 'fas fa-user-plus'; if(id.includes('setting')) return 'fas fa-cog'; if(id.includes('profit')) return 'fas fa-coins'; if(id.includes('tabungan')) return 'fas fa-piggy-bank'; return 'fas fa-circle'; 
         }
@@ -875,7 +1083,21 @@
                 let rows = Object.keys(mktStats).map(m => `<tr><td>${m}</td><td>${mktStats[m].total}</td><td>${mktStats[m].approved}</td><td style="color:green;font-weight:bold;">Rp ${mktStats[m].nominal.toLocaleString()}</td></tr>`).join('');
                 b.innerHTML = `<div class="card"><h4>Performa Marketing Unit ${activeApp.toUpperCase()}</h4><div class="table-responsive"><table><thead><tr><th>Marketing</th><th>Total Ajuan</th><th>Lolos</th><th>Total Pencairan (Rp)</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Belum ada data.</td></tr>'}</tbody></table></div></div>`;
             }
+// 1. FITUR KETUA: UBAH NOMINAL IURAN
+    else if(id === 'setting_iuran_ketua') {
+        t.innerText = "Atur Nominal Iuran";
+        b.innerHTML = `<div class="card"><h4>Ubah Standar Iuran Wajib</h4><div class="form-vertical"><label>Saat Ini</label><input class="form-control" value="Rp ${parseInt(settings.simpananWajib).toLocaleString()}" readonly><label>Nominal Baru</label><input type="number" id="new-iuran" class="form-control"><button class="btn btn-primary" onclick="settings.simpananWajib=document.getElementById('new-iuran').value; saveToCloud(); alert('Tersimpan'); page('setting_iuran_ketua');">Simpan</button></div></div>`;
+    }
 
+    // 2. FITUR BENDAHARA: TAGIH IURAN 150RB
+    else if(id === 'iuran_bendahara') {
+        t.innerText = "Tagihan Iuran (Bendahara)";
+        let rows = dbUsers.filter(u=>!['admin','nasabah'].includes(u.role)).map(u=>{
+            let paid = dbSimpananWajib.some(s=>s.user===u.user && new Date(s.date).getMonth()===new Date().getMonth());
+            return `<tr><td>${u.user}</td><td>${paid?'<span style="color:green">Lunas</span>':'<span style="color:red">Belum</span>'}</td><td>${paid?'-':`<button class="btn btn-sm btn-warning" onclick="tagihIuranWA('${u.user}')">Tagih</button> <button class="btn btn-sm btn-primary" onclick="dbSimpananWajib.push({date:Date.now(),user:'${u.user}',amount:settings.simpananWajib});saveToCloud();page('iuran_bendahara');">Terima</button>`}</td></tr>`;
+        }).join('');
+        b.innerHTML = `<div class="card"><h4>Iuran: Rp ${parseInt(settings.simpananWajib).toLocaleString()}</h4><div class="table-responsive"><table><thead><tr><th>Nama</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    }
             // --- REVISI CETAK AKAD (MARKETING) ---
             else if(id === 'cetak') {
                 t.innerText = "Cetak Dokumen Akad";
@@ -1177,7 +1399,7 @@
                     </div>
                 `;
             }
-            else if(id === 'kas_pusat') { t.innerText = "Kas Induk BMT (Pusat)"; let totalIuran = dbSimpananWajib.reduce((a,b)=>a+parseInt(b.amount), 0); let totalProfitUnit = parseInt(settings.shu.profit || 0); let pengeluaran = dbArusKas.filter(x => x.unit === 'induk' && x.type === 'Keluar'); let totalKeluar = pengeluaran.reduce((a,b)=>a+parseInt(b.amount), 0); let saldoAkhir = (totalIuran + totalProfitUnit) - totalKeluar; let rowsKeluar = pengeluaran.map(x => `<tr><td data-label="Tgl">${new Date(x.date).toLocaleDateString()}</td><td data-label="Ket">${x.desc}</td><td data-label="Jml" style="color:red">Rp ${parseInt(x.amount).toLocaleString()}</td></tr>`).join(''); b.innerHTML = `<div class="card" style="background:#e3f2fd;"><h4><i class="fas fa-plus-circle"></i> Tambah Modal BMT</h4><div class="form-vertical" style="display:flex; gap:10px;"><input id="modal-in-amt" type="number" class="form-control" placeholder="Nominal Modal"><button class="btn btn-success" onclick="let a = document.getElementById('modal-in-amt').value;if(a){ dbArusKas.push({date:Date.now(), unit:'induk', type:'Masuk', amount:a, desc:'Suntikan Modal'}); saveToCloud(); page('kas_pusat'); }">Setor</button></div></div><div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:15px; margin-bottom:20px;"><div class="card" style="background:var(--secondary-gradient); color:#0f3d3e;"><h3>Saldo Kas BMT</h3><h2>Rp ${saldoAkhir.toLocaleString()}</h2></div><div class="card"><h3>Total Iuran</h3><h3 style="color:var(--primary)">+ Rp ${totalIuran.toLocaleString()}</h3></div><div class="card"><h3>Profit Unit</h3><h3 style="color:var(--primary)">+ Rp ${totalProfitUnit.toLocaleString()}</h3></div><div class="card"><h3>Pengeluaran</h3><h3 style="color:#c0392b">- Rp ${totalKeluar.toLocaleString()}</h3></div></div><div class="card"><h4>Catat Pengeluaran Pusat</h4><div class="form-vertical" style="display:flex; gap:10px; flex-wrap:wrap;"><input id="k-induk-amt" type="number" class="form-control" placeholder="Nominal (Rp)" style="flex:1;"><input id="k-induk-desc" class="form-control" placeholder="Keterangan Pengeluaran" style="flex:2;"><button class="btn btn-danger" onclick="saveKasInduk()">Simpan</button></div></div><div class="card"><div style="display:flex; justify-content:space-between; margin-bottom:15px;"><h4>Riwayat Pengeluaran</h4><button class="btn btn-primary" onclick="generatePDF('printable-area', 'Laporan_Kas_Pusat'); printLaporanKas('induk');"><i class="fas fa-print"></i> PDF</button></div><div class="table-responsive"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>${rowsKeluar}</tbody></table></div></div>`; }
+            else if(id === 'kas_pusat') { t.innerText = "Kas Induk BMT (Pusat)"; let totalIuran = dbSimpananWajib.reduce((a,b)=>a+parseInt(b.amount), 0); let totalProfitUnit = parseInt(settings.shu.profit || 0); let pengeluaran = dbArusKas.filter(x => x.unit === 'induk' && x.type === 'Keluar'); let totalKeluar = pengeluaran.reduce((a,b)=>a+parseInt(b.amount), 0); let saldoAkhir = (totalIuran + totalProfitUnit) - totalKeluar; let rowsKeluar = pengeluaran.map(x => `<tr><td data-label="Tgl">${new Date(x.date).toLocaleDateString()}</td><td data-label="Ket">${x.desc}</td><td data-label="Jml" style="color:red">Rp ${parseInt(x.amount).toLocaleString()}</td></tr>`).join(''); b.innerHTML = `<div class="card" style="background:#e3f2fd;"><h4><i class="fas fa-plus-circle"></i> Tambah Modal BMT</h4><div class="form-vertical" style="display:flex; gap:10px;"><input id="modal-in-amt" type="number" class="form-control" placeholder="Nominal Modal"><button class="btn btn-success" onclick="let a = document.getElementById('modal-in-amt').value;if(a){ dbArusKas.push({date:Date.now(), unit:'induk', type:'Masuk', amount:a, desc:'Suntikan Modal'}); saveToCloud(); page('kas_pusat'); }">Setor</button></div></div><div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:15px; margin-bottom:20px;"><div class="card" style="background:var(--secondary-gradient); color:#0f3d3e;"><h3>Saldo Kas BMT</h3><h2>Rp ${saldoAkhir.toLocaleString()}</h2></div><div class="card"><h3>Total Iuran</h3><h3 style="color:var(--primary)">+ Rp ${totalIuran.toLocaleString()}</h3></div><div class="card"><h3>Profit Unit</h3><h3 style="color:var(--primary)">+ Rp ${totalProfitUnit.toLocaleString()}</h3></div><div class="card"><h3>Pengeluaran</h3><h3 style="color:#c0392b">- Rp ${totalKeluar.toLocaleString()}</h3></div></div><div class="card"><h4>Catat Pengeluaran Pusat</h4><div class="form-vertical" style="display:flex; gap:10px; flex-wrap:wrap;"><input id="k-induk-amt" type="number" class="form-control" placeholder="Nominal (Rp)" style="flex:1;"><input id="k-induk-desc" class="form-control" placeholder="Keterangan Pengeluaran" style="flex:2;"><button class="btn btn-danger" onclick="saveKasInduk()">Simpan</button></div></div><div class="card"><div style="display:flex; justify-content:space-between; margin-bottom:15px;"><h4>Riwayat Pengeluaran</h4><button class="btn btn-primary" onclick="generatePDF('printable-area', 'Laporan_Kas_Pusat'); printLaporanKas('induk');"><i class="fas fa-print"></i> PDF</button><button class="btn btn-danger" style="margin-top:20px;" onclick="if(confirm('RESET SEMUA KAS & PROFIT KE 0?')){ settings.shu.profit=0; dbArusKas=[]; saveToCloud(); alert('Reset Berhasil'); page('kas_pusat'); }">RESET SALDO & SHU (0)</button></div><div class="table-responsive"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>${rowsKeluar}</tbody></table></div></div>`; }
             else if(id === 'approval_pusat') { t.innerText = "Persetujuan Pusat (Ketua)"; let danaPending = dbDana.filter(d => d.status === 'Pending').map(d => `<tr><td data-label="Tgl">${new Date(d.date).toLocaleDateString()}</td><td data-label="Tipe">DANA UNIT</td><td data-label="Ket">${d.desc} (${d.unit.toUpperCase()})</td><td data-label="Jml">Rp ${parseInt(d.amount).toLocaleString()}</td><td data-label="Aksi"><button class="btn btn-sm btn-success" onclick="accDana('${d.id}')">SETUJUI</button></td></tr>`).join(''); let sarprasPending = dbSarpras.map((s,i) => s.status==='Pending' ? `<tr><td data-label="Tgl">-</td><td data-label="Tipe">SARPRAS</td><td data-label="Ket">${s.item} - ${s.alasan}</td><td data-label="Jml">-</td><td data-label="Aksi"><button class="btn btn-sm btn-success" onclick="accSarpras(${i})">SETUJUI</button></td></tr>` : '').join(''); let content = danaPending + sarprasPending; if(content === '') content = '<tr><td colspan="5" style="text-align:center;">Tidak ada permintaan tertunda.</td></tr>'; b.innerHTML = `<div class="card"><h4>Permintaan Menunggu Persetujuan Ketua</h4><div class="table-responsive"><table><thead><tr><th>Tanggal</th><th>Tipe</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>${content}</tbody></table></div></div>`; }
             else if(id === 'manajemen_anggota') { t.innerText = "Manajemen Anggota Tetap"; let rows = dbUsers.filter(u => u.role !== 'admin').map((u,i) => `<tr><td data-label="Foto"><img src="${u.photo||'https://cdn-icons-png.flaticon.com/512/1077/1077114.png'}" class="user-thumb" style="width:40px;height:40px;border-radius:50%;"></td><td data-label="User">${u.user}</td><td data-label="Role">${u.role}</td><td data-label="Aksi"><span class="badge" style="background:#e8f5e9; color:#2e7d32; padding:5px 10px; border-radius:15px;">Aktif</span></td></tr>`).join(''); b.innerHTML = `<div class="card"><h4>Daftar Anggota Tetap & Staff</h4><div class="table-responsive"><table><thead><tr><th>Foto</th><th>Nama</th><th>Jabatan</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }
             else if(id === 'iuran_ketua') { t.innerText = "Monitoring Iuran Wajib"; let users = dbUsers.filter(u => u.role !== 'admin' && u.role !== 'ketua'); let rows = users.map(u => { let paid = dbSimpananWajib.filter(s => s.user === u.user && new Date(s.date).getMonth() === new Date().getMonth()).length > 0; let status = paid ? '<span class="badge" style="background:#d4edda; color:#155724; padding:5px 10px; border-radius:20px;">Lunas</span>' : '<span class="badge" style="background:#f8d7da; color:#721c24; padding:5px 10px; border-radius:20px;">Belum</span>'; let aksi = paid ? '-' : `<button class="btn btn-warning btn-sm" onclick="tagihIuranWA('${u.user}')"><i class="fab fa-whatsapp"></i> Tagih</button> <button class="btn btn-primary btn-sm" onclick="bayarIuranKetua('${u.user}')">Terima</button>`; return `<tr><td data-label="Nama">${u.user}</td><td data-label="Role">${u.role}</td><td data-label="Status">${status}</td><td data-label="Aksi">${aksi}</td></tr>`; }).join(''); b.innerHTML = `<div class="card"><h4>Status Iuran Bulan Ini</h4><div class="table-responsive"><table><thead><tr><th>Nama</th><th>Jabatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }
@@ -2161,7 +2383,9 @@ function runAIScore(id) {
             `Kelengkapan dokumen terverifikasi. Disarankan cek fisik jaminan (jika ada).`;
 
     }, 2000); // Durasi animasi loading
-}                                
+}   
+                             
     </script>
+    <div id="mobile-bottom-nav"></div>
 </body>
 </html>
