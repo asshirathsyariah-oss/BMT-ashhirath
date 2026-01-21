@@ -123,6 +123,7 @@
         @media screen and (max-width: 900px) {
             :root { --sidebar-width: 0px; }
             .sidebar { transform: translateX(-100%); width: 280px; box-shadow: 5px 0 30px rgba(0,0,0,0.3); }
+            #desktop-tools { display: none !important; }
             .sidebar.active { transform: translateX(0); }
             .main-content { margin-left: 0; width: 100%; }
             .topbar { padding: 15px 20px; }
@@ -336,7 +337,7 @@
             </div>
         </div>
 
-        <div style="margin-top: 40px; display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+        <div id="desktop-tools" style="margin-top: 40px; display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
              
              <button onclick="openResetMenu()" style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:#ff8787; padding:10px 15px; border-radius:30px; font-size:0.7rem;">
                 <i class="fas fa-trash-alt"></i> RESET
@@ -552,6 +553,7 @@
         let dbUsers = defaultUsers;
         let dbNasabah = [], dbSarpras = [], dbSurat = [], dbDana = [], dbPresensi = [], dbArusKas = [], dbSimpananWajib = [], dbInstruksi = [], dbChat = [];
         let dbProfitFlow = []; 
+        let dbMarketingReq = [];
         let dbTabungan = [];
         let activeApp = '', activeUser = null;
         let idCardTempPhoto = "https://cdn-icons-png.flaticon.com/512/1077/1077114.png";
@@ -594,7 +596,7 @@
                     if(!settings.margins_weekly) settings.margins_weekly = defaultConfig.margins_weekly; 
                     if(!settings.role_permissions) settings.role_permissions = defaultAccess;
                     if(!settings.logo || settings.logo.length < 50) settings.logo = "https://cdn-icons-png.flaticon.com/512/2317/2317968.png";
-                    dbUsers = data.users || defaultUsers; dbNasabah = data.nasabah || []; dbSarpras = data.sarpras || []; dbSurat = data.surat || []; dbDana = data.dana || []; dbPresensi = data.presensi || []; dbArusKas = data.aruskas || []; dbSimpananWajib = data.simpananwajib || []; dbInstruksi = data.instruksi || []; dbChat = data.chat || []; dbProfitFlow = data.profitFlow || []; dbTabungan = data.tabungan || []; 
+                    dbUsers = data.users || defaultUsers; dbNasabah = data.nasabah || []; dbSarpras = data.sarpras || []; dbSurat = data.surat || []; dbDana = data.dana || []; dbPresensi = data.presensi || []; dbArusKas = data.aruskas || []; dbSimpananWajib = data.simpananwajib || []; dbInstruksi = data.instruksi || []; dbChat = data.chat || []; dbProfitFlow = data.profitFlow || []; dbMarketingReq = data.marketingReq || [];dbTabungan = data.tabungan || []; 
                 }
                 initApp(); 
             } catch(e) { console.error("Firebase Error:", e); }
@@ -605,7 +607,7 @@
         async function saveToCloud() {
             const status = document.getElementById('sync-status'); 
             status.classList.add('active'); status.innerHTML = '<i class="fas fa-sync fa-spin"></i> Menyimpan...'; 
-            let payload = { config: settings, users: dbUsers, nasabah: dbNasabah, sarpras: dbSarpras, surat: dbSurat, dana: dbDana, presensi: dbPresensi, aruskas: dbArusKas, simpananwajib: dbSimpananWajib, instruksi: dbInstruksi, chat: dbChat, profitFlow: dbProfitFlow, tabungan: dbTabungan };
+            let payload = { config: settings, users: dbUsers, nasabah: dbNasabah, sarpras: dbSarpras, surat: dbSurat, dana: dbDana, presensi: dbPresensi, aruskas: dbArusKas, simpananwajib: dbSimpananWajib, instruksi: dbInstruksi, chat: dbChat, profitFlow: dbProfitFlow, tabungan: dbTabungan, marketingReq: dbMarketingReq };
             try { await db.ref('bmt_data').set(payload); status.innerHTML = '<i class="fas fa-check"></i> Tersimpan'; setTimeout(() => status.classList.remove('active'), 2000); } catch(e) { status.innerHTML = 'Gagal Simpan!'; }
         }
 
@@ -1084,20 +1086,58 @@ function renderMobileNav() {
                 b.innerHTML = `<div class="card"><h4>Performa Marketing Unit ${activeApp.toUpperCase()}</h4><div class="table-responsive"><table><thead><tr><th>Marketing</th><th>Total Ajuan</th><th>Lolos</th><th>Total Pencairan (Rp)</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Belum ada data.</td></tr>'}</tbody></table></div></div>`;
             }
 // 1. FITUR KETUA: UBAH NOMINAL IURAN
-    else if(id === 'setting_iuran_ketua') {
-        t.innerText = "Atur Nominal Iuran";
-        b.innerHTML = `<div class="card"><h4>Ubah Standar Iuran Wajib</h4><div class="form-vertical"><label>Saat Ini</label><input class="form-control" value="Rp ${parseInt(settings.simpananWajib).toLocaleString()}" readonly><label>Nominal Baru</label><input type="number" id="new-iuran" class="form-control"><button class="btn btn-primary" onclick="settings.simpananWajib=document.getElementById('new-iuran').value; saveToCloud(); alert('Tersimpan'); page('setting_iuran_ketua');">Simpan</button></div></div>`;
-    }
+    else if(id === 'iuran_ketua' || id === 'iuran_bendahara') { 
+    t.innerText = "Monitoring Iuran Wajib"; 
+    
+    // FILTER SAMA
+    let allowedRoles = ['ketua', 'sekretaris', 'bendahara', 'anggota'];
+    let users = dbUsers.filter(u => allowedRoles.includes(u.role.toLowerCase())); 
+    
+    let rows = users.map(u => { 
+        let paid = dbSimpananWajib.some(s => s.user === u.user && new Date(s.date).getMonth() === new Date().getMonth()); 
+        let status = paid ? '<span class="badge" style="background:#d4edda; color:#155724; padding:5px 10px; border-radius:20px;">Lunas</span>' : '<span class="badge" style="background:#f8d7da; color:#721c24; padding:5px 10px; border-radius:20px;">Belum</span>'; 
+        
+        let aksi = '-';
+        if(!paid) {
+            aksi = `<button class="btn btn-warning btn-sm" onclick="tagihIuranWA('${u.user}')">Tagih</button>`;
+            // Jika Bendahara atau Ketua bisa terima bayar
+            if(activeUser.role === 'BENDAHARA' || activeUser.role === 'KETUA') {
+                aksi += ` <button class="btn btn-primary btn-sm" onclick="bayarIuranKetua('${u.user}')">Terima</button>`;
+            }
+        }
+        
+        return `<tr><td data-label="Nama">${u.user}</td><td data-label="Role">${u.role}</td><td data-label="Status">${status}</td><td data-label="Aksi">${aksi}</td></tr>`; 
+    }).join(''); 
+    
+    b.innerHTML = `<div class="card"><h4>Status Iuran Bulan Ini (Inti)</h4><div class="table-responsive"><table><thead><tr><th>Nama</th><th>Jabatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; 
+}
 
     // 2. FITUR BENDAHARA: TAGIH IURAN 150RB
-    else if(id === 'iuran_bendahara') {
-        t.innerText = "Tagihan Iuran (Bendahara)";
-        let rows = dbUsers.filter(u=>!['admin','nasabah'].includes(u.role)).map(u=>{
-            let paid = dbSimpananWajib.some(s=>s.user===u.user && new Date(s.date).getMonth()===new Date().getMonth());
-            return `<tr><td>${u.user}</td><td>${paid?'<span style="color:green">Lunas</span>':'<span style="color:red">Belum</span>'}</td><td>${paid?'-':`<button class="btn btn-sm btn-warning" onclick="tagihIuranWA('${u.user}')">Tagih</button> <button class="btn btn-sm btn-primary" onclick="dbSimpananWajib.push({date:Date.now(),user:'${u.user}',amount:settings.simpananWajib});saveToCloud();page('iuran_bendahara');">Terima</button>`}</td></tr>`;
-        }).join('');
-        b.innerHTML = `<div class="card"><h4>Iuran: Rp ${parseInt(settings.simpananWajib).toLocaleString()}</h4><div class="table-responsive"><table><thead><tr><th>Nama</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-    }
+    else if(id === 'iuran_ketua' || id === 'iuran_bendahara') { 
+    t.innerText = "Monitoring Iuran Wajib"; 
+    
+    // FILTER SAMA
+    let allowedRoles = ['ketua', 'sekretaris', 'bendahara', 'anggota'];
+    let users = dbUsers.filter(u => allowedRoles.includes(u.role.toLowerCase())); 
+    
+    let rows = users.map(u => { 
+        let paid = dbSimpananWajib.some(s => s.user === u.user && new Date(s.date).getMonth() === new Date().getMonth()); 
+        let status = paid ? '<span class="badge" style="background:#d4edda; color:#155724; padding:5px 10px; border-radius:20px;">Lunas</span>' : '<span class="badge" style="background:#f8d7da; color:#721c24; padding:5px 10px; border-radius:20px;">Belum</span>'; 
+        
+        let aksi = '-';
+        if(!paid) {
+            aksi = `<button class="btn btn-warning btn-sm" onclick="tagihIuranWA('${u.user}')">Tagih</button>`;
+            // Jika Bendahara atau Ketua bisa terima bayar
+            if(activeUser.role === 'BENDAHARA' || activeUser.role === 'KETUA') {
+                aksi += ` <button class="btn btn-primary btn-sm" onclick="bayarIuranKetua('${u.user}')">Terima</button>`;
+            }
+        }
+        
+        return `<tr><td data-label="Nama">${u.user}</td><td data-label="Role">${u.role}</td><td data-label="Status">${status}</td><td data-label="Aksi">${aksi}</td></tr>`; 
+    }).join(''); 
+    
+    b.innerHTML = `<div class="card"><h4>Status Iuran Bulan Ini (Inti)</h4><div class="table-responsive"><table><thead><tr><th>Nama</th><th>Jabatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; 
+}
             // --- REVISI CETAK AKAD (MARKETING) ---
             else if(id === 'cetak') {
                 t.innerText = "Cetak Dokumen Akad";
@@ -1264,7 +1304,33 @@ function renderMobileNav() {
 }
             else if(id === 'ajukan_pinjaman') { t.innerText = "Ajukan Pinjaman Anggota"; b.innerHTML = `<div class="card"><h4>Formulir Pengajuan</h4><div class="form-vertical"><input id="ang-amt" type="number" class="form-control" placeholder="Nominal (Rp)"><div style="display:flex; gap:10px;"><input id="ang-ten" type="number" class="form-control" placeholder="Tenor"><select id="ang-type" class="form-control"><option value="Bulan">Bulan</option><option value="Minggu">Minggu</option></select></div><textarea class="form-control" placeholder="Keperluan"></textarea><button class="btn btn-primary" onclick="saveAnggotaLoan()">Kirim Pengajuan</button></div></div>`; }
             else if(id === 'rapat_online_anggota') { t.innerText = "Rapat Online"; b.innerHTML = `<div class="card"><h4>Bergabung Rapat</h4><p>Klik tombol di bawah jika diundang.</p><button class="btn btn-primary" onclick="openMeeting()"><i class="fas fa-video"></i> Masuk Ruang Rapat</button><div id="jitsi-container" style="height:500px; margin-top:20px;"></div></div>`; }
-            else if(id === 'kelayakan_marketing') { t.innerText = "Kelayakan Marketing (Sekretaris)"; let mkt = dbUsers.filter(u => u.role === 'marketing'); let rows = mkt.map(u => { let status = u.isEligible === false ? '<span style="color:red">Dibekukan</span>' : '<span style="color:green">Layak</span>'; let btn = u.isEligible === false ? `<button class="btn btn-success btn-sm" onclick="setMarketingEligible('${u.user}', true)">Buka Akses</button>` : `<button class="btn btn-danger btn-sm" onclick="setMarketingEligible('${u.user}', false)">Kunci Akses</button>`; return `<tr><td>${u.user}</td><td>${status}</td><td>${btn}</td></tr>`; }).join(''); b.innerHTML = `<div class="card"><div class="table-responsive"><table><thead><tr><th>Marketing</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }
+            else if(id === 'kelayakan_marketing') { 
+    t.innerText = "Kelayakan Marketing (Bendahara Check)"; 
+    let mkt = dbUsers.filter(u => u.role === 'marketing'); 
+    
+    let rows = mkt.map(u => { 
+        let status = u.isEligible === false ? '<span style="color:red">Dibekukan</span>' : '<span style="color:green">Layak</span>'; 
+        
+        // Cek apakah ada pending request untuk user ini
+        let pending = dbMarketingReq.find(r => r.target === u.user && r.status === 'Pending Ketua');
+        let btn = '';
+        
+        if (pending) {
+            btn = `<span class="badge" style="background:orange">Menunggu ACC Ketua (${pending.type?'Layak':'Blok'})</span>`;
+        } else {
+            // Tombol mengajukan status sebaliknya
+            if (u.isEligible === false) {
+                 btn = `<button class="btn btn-success btn-sm" onclick="ajukanStatusMarketing('${u.user}', true)">Ajukan Layak</button>`;
+            } else {
+                 btn = `<button class="btn btn-danger btn-sm" onclick="ajukanStatusMarketing('${u.user}', false)">Ajukan Tdk Layak</button>`;
+            }
+        }
+        
+        return `<tr><td>${u.user}</td><td>${status}</td><td>${btn}</td></tr>`; 
+    }).join(''); 
+    
+    b.innerHTML = `<div class="card"><div class="table-responsive"><table><thead><tr><th>Marketing</th><th>Status Saat Ini</th><th>Aksi (Bendahara)</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; 
+}
             else if(id === 'distribusi_profit') { 
     t.innerText = "Distribusi Profit Unit (Bendahara)"; 
     
@@ -1400,8 +1466,36 @@ function renderMobileNav() {
                 `;
             }
             else if(id === 'kas_pusat') { t.innerText = "Kas Induk BMT (Pusat)"; let totalIuran = dbSimpananWajib.reduce((a,b)=>a+parseInt(b.amount), 0); let totalProfitUnit = parseInt(settings.shu.profit || 0); let pengeluaran = dbArusKas.filter(x => x.unit === 'induk' && x.type === 'Keluar'); let totalKeluar = pengeluaran.reduce((a,b)=>a+parseInt(b.amount), 0); let saldoAkhir = (totalIuran + totalProfitUnit) - totalKeluar; let rowsKeluar = pengeluaran.map(x => `<tr><td data-label="Tgl">${new Date(x.date).toLocaleDateString()}</td><td data-label="Ket">${x.desc}</td><td data-label="Jml" style="color:red">Rp ${parseInt(x.amount).toLocaleString()}</td></tr>`).join(''); b.innerHTML = `<div class="card" style="background:#e3f2fd;"><h4><i class="fas fa-plus-circle"></i> Tambah Modal BMT</h4><div class="form-vertical" style="display:flex; gap:10px;"><input id="modal-in-amt" type="number" class="form-control" placeholder="Nominal Modal"><button class="btn btn-success" onclick="let a = document.getElementById('modal-in-amt').value;if(a){ dbArusKas.push({date:Date.now(), unit:'induk', type:'Masuk', amount:a, desc:'Suntikan Modal'}); saveToCloud(); page('kas_pusat'); }">Setor</button></div></div><div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:15px; margin-bottom:20px;"><div class="card" style="background:var(--secondary-gradient); color:#0f3d3e;"><h3>Saldo Kas BMT</h3><h2>Rp ${saldoAkhir.toLocaleString()}</h2></div><div class="card"><h3>Total Iuran</h3><h3 style="color:var(--primary)">+ Rp ${totalIuran.toLocaleString()}</h3></div><div class="card"><h3>Profit Unit</h3><h3 style="color:var(--primary)">+ Rp ${totalProfitUnit.toLocaleString()}</h3></div><div class="card"><h3>Pengeluaran</h3><h3 style="color:#c0392b">- Rp ${totalKeluar.toLocaleString()}</h3></div></div><div class="card"><h4>Catat Pengeluaran Pusat</h4><div class="form-vertical" style="display:flex; gap:10px; flex-wrap:wrap;"><input id="k-induk-amt" type="number" class="form-control" placeholder="Nominal (Rp)" style="flex:1;"><input id="k-induk-desc" class="form-control" placeholder="Keterangan Pengeluaran" style="flex:2;"><button class="btn btn-danger" onclick="saveKasInduk()">Simpan</button></div></div><div class="card"><div style="display:flex; justify-content:space-between; margin-bottom:15px;"><h4>Riwayat Pengeluaran</h4><button class="btn btn-primary" onclick="generatePDF('printable-area', 'Laporan_Kas_Pusat'); printLaporanKas('induk');"><i class="fas fa-print"></i> PDF</button><button class="btn btn-danger" style="margin-top:20px;" onclick="if(confirm('RESET SEMUA KAS & PROFIT KE 0?')){ settings.shu.profit=0; dbArusKas=[]; saveToCloud(); alert('Reset Berhasil'); page('kas_pusat'); }">RESET SALDO & SHU (0)</button></div><div class="table-responsive"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>${rowsKeluar}</tbody></table></div></div>`; }
-            else if(id === 'approval_pusat') { t.innerText = "Persetujuan Pusat (Ketua)"; let danaPending = dbDana.filter(d => d.status === 'Pending').map(d => `<tr><td data-label="Tgl">${new Date(d.date).toLocaleDateString()}</td><td data-label="Tipe">DANA UNIT</td><td data-label="Ket">${d.desc} (${d.unit.toUpperCase()})</td><td data-label="Jml">Rp ${parseInt(d.amount).toLocaleString()}</td><td data-label="Aksi"><button class="btn btn-sm btn-success" onclick="accDana('${d.id}')">SETUJUI</button></td></tr>`).join(''); let sarprasPending = dbSarpras.map((s,i) => s.status==='Pending' ? `<tr><td data-label="Tgl">-</td><td data-label="Tipe">SARPRAS</td><td data-label="Ket">${s.item} - ${s.alasan}</td><td data-label="Jml">-</td><td data-label="Aksi"><button class="btn btn-sm btn-success" onclick="accSarpras(${i})">SETUJUI</button></td></tr>` : '').join(''); let content = danaPending + sarprasPending; if(content === '') content = '<tr><td colspan="5" style="text-align:center;">Tidak ada permintaan tertunda.</td></tr>'; b.innerHTML = `<div class="card"><h4>Permintaan Menunggu Persetujuan Ketua</h4><div class="table-responsive"><table><thead><tr><th>Tanggal</th><th>Tipe</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>${content}</tbody></table></div></div>`; }
-            else if(id === 'manajemen_anggota') { t.innerText = "Manajemen Anggota Tetap"; let rows = dbUsers.filter(u => u.role !== 'admin').map((u,i) => `<tr><td data-label="Foto"><img src="${u.photo||'https://cdn-icons-png.flaticon.com/512/1077/1077114.png'}" class="user-thumb" style="width:40px;height:40px;border-radius:50%;"></td><td data-label="User">${u.user}</td><td data-label="Role">${u.role}</td><td data-label="Aksi"><span class="badge" style="background:#e8f5e9; color:#2e7d32; padding:5px 10px; border-radius:15px;">Aktif</span></td></tr>`).join(''); b.innerHTML = `<div class="card"><h4>Daftar Anggota Tetap & Staff</h4><div class="table-responsive"><table><thead><tr><th>Foto</th><th>Nama</th><th>Jabatan</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }
+            else if(id === 'approval_pusat') { 
+    t.innerText = "Persetujuan Pusat (Ketua)"; 
+    
+    // 1. Dana Pending (Dari Bendahara)
+    let danaPending = dbDana.filter(d => d.status === 'Pending Ketua').map(d => `<tr><td data-label="Tipe">MODAL</td><td data-label="Ket">${d.desc} (${d.unit.toUpperCase()})</td><td data-label="Jml">Rp ${parseInt(d.amount).toLocaleString()}</td><td data-label="Aksi"><button class="btn btn-sm btn-success" onclick="accDana('${d.id}')">ACC</button> <button class="btn btn-sm btn-danger" onclick="rejectDana('${d.id}')">Tolak</button></td></tr>`).join(''); 
+    
+    // 2. Sarpras Pending (Dari Sekretaris)
+    let sarprasPending = dbSarpras.map((s,i) => s.status==='Pending Ketua' ? `<tr><td data-label="Tipe">SARPRAS</td><td data-label="Ket">${s.item} - ${s.alasan}</td><td data-label="Jml">-</td><td data-label="Aksi"><button class="btn btn-sm btn-success" onclick="accSarpras(${i})">ACC</button></td></tr>` : '').join(''); 
+    
+    // 3. Marketing Request Pending (BARU)
+    let mktPending = dbMarketingReq.filter(m => m.status === 'Pending Ketua').map(m => `<tr><td data-label="Tipe">MARKETING</td><td data-label="Ket">Set <b>${m.target}</b> jadi <b>${m.type ? 'LAYAK' : 'TIDAK LAYAK'}</b></td><td data-label="Jml">-</td><td data-label="Aksi"><button class="btn btn-sm btn-success" onclick="accMarketingReq(${m.id})">ACC</button></td></tr>`).join('');
+
+    let content = danaPending + sarprasPending + mktPending; 
+    if(content === '') content = '<tr><td colspan="4" style="text-align:center;">Tidak ada permintaan tertunda.</td></tr>'; 
+    
+    b.innerHTML = `<div class="card"><h4>Permintaan Menunggu Persetujuan Ketua</h4><div class="table-responsive"><table><thead><tr><th>Tipe</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>${content}</tbody></table></div></div>`; 
+}
+            else if(id === 'manajemen_anggota') { 
+    t.innerText = "Manajemen Anggota Tetap"; 
+    
+    // FILTER: Hanya Ketua, Sekretaris, Bendahara, Anggota
+    let allowedRoles = ['ketua', 'sekretaris', 'bendahara', 'anggota'];
+    
+    let rows = dbUsers
+        .filter(u => allowedRoles.includes(u.role.toLowerCase())) // Filter Baru
+        .map((u,i) => `<tr><td data-label="Foto"><img src="${u.photo||'https://cdn-icons-png.flaticon.com/512/1077/1077114.png'}" class="user-thumb" style="width:40px;height:40px;border-radius:50%;"></td><td data-label="User">${u.user}</td><td data-label="Role">${u.role}</td><td data-label="Aksi"><span class="badge" style="background:#e8f5e9; color:#2e7d32; padding:5px 10px; border-radius:15px;">Aktif</span></td></tr>`)
+        .join(''); 
+        
+    b.innerHTML = `<div class="card"><h4>Daftar Anggota Inti</h4><div class="table-responsive"><table><thead><tr><th>Foto</th><th>Nama</th><th>Jabatan</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; 
+}
             else if(id === 'iuran_ketua') { t.innerText = "Monitoring Iuran Wajib"; let users = dbUsers.filter(u => u.role !== 'admin' && u.role !== 'ketua'); let rows = users.map(u => { let paid = dbSimpananWajib.filter(s => s.user === u.user && new Date(s.date).getMonth() === new Date().getMonth()).length > 0; let status = paid ? '<span class="badge" style="background:#d4edda; color:#155724; padding:5px 10px; border-radius:20px;">Lunas</span>' : '<span class="badge" style="background:#f8d7da; color:#721c24; padding:5px 10px; border-radius:20px;">Belum</span>'; let aksi = paid ? '-' : `<button class="btn btn-warning btn-sm" onclick="tagihIuranWA('${u.user}')"><i class="fab fa-whatsapp"></i> Tagih</button> <button class="btn btn-primary btn-sm" onclick="bayarIuranKetua('${u.user}')">Terima</button>`; return `<tr><td data-label="Nama">${u.user}</td><td data-label="Role">${u.role}</td><td data-label="Status">${status}</td><td data-label="Aksi">${aksi}</td></tr>`; }).join(''); b.innerHTML = `<div class="card"><h4>Status Iuran Bulan Ini</h4><div class="table-responsive"><table><thead><tr><th>Nama</th><th>Jabatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }
             else if(id === 'laporan_eksekutif') { t.innerText = "Laporan Eksekutif"; let kas = dbArusKas.filter(x => x.unit === 'induk'); let saldo = dbSimpananWajib.reduce((a,b)=>a+parseInt(b.amount),0) + parseInt(settings.shu.profit) - kas.reduce((a,b)=>a+parseInt(b.amount),0); let suratK = dbSurat.filter(s=>s.jenis==='Keluar').length; let sarprasP = dbSarpras.filter(s=>s.status==='Pending').length; b.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px; margin-bottom:20px;"><div class="card" style="background:var(--primary-gradient); color:white"><h3>Saldo Kas Pusat</h3><h2>Rp ${saldo.toLocaleString()}</h2><small>Bendahara</small></div><div class="card" style="background:var(--secondary-gradient); color:#0f3d3e"><h3>Logistik & Surat</h3><h3>${suratK} Surat / ${sarprasP} Req</h3><small>Sekretaris</small></div></div><div class="card"><h4>Riwayat Transaksi Pusat</h4><div class="table-responsive"><table><thead><tr><th>Tgl</th><th>Ket</th><th>Nominal</th></tr></thead><tbody>${kas.map(x=>`<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${x.desc}</td><td>Rp ${parseInt(x.amount).toLocaleString()}</td></tr>`).join('')}</tbody></table></div></div>`; }
             else if(id === 'kirim_instruksi') { t.innerText = "Kirim Instruksi Internal"; b.innerHTML = `<div class="card" style="max-width:500px"><h4>Form Instruksi Ketua</h4><p>Pesan akan masuk ke notifikasi akun penerima.</p><div class="form-vertical"><label>Tujuan</label><select id="ins-tuj" class="form-control"><option value="SEKRETARIS">Sekretaris</option><option value="BENDAHARA">Bendahara</option></select><label>Isi Instruksi</label><textarea id="ins-pesan" class="form-control" style="height:100px" placeholder="Tulis instruksi..."></textarea><button class="btn btn-primary" onclick="kirimInstruksiInternal()"><i class="fas fa-paper-plane"></i> Kirim ke Aplikasi</button></div></div>`; }
@@ -1594,7 +1688,61 @@ function renderMobileNav() {
             else if(id==='users') { t.innerText="Manajemen Pengguna"; let rows=dbUsers.map((u,i)=>`<tr><td data-label="Foto"><img src="${u.photo||'https://cdn-icons-png.flaticon.com/512/1077/1077114.png'}" class="user-thumb" style="width:40px;height:40px;border-radius:50%;"></td><td data-label="User">${u.user}</td><td data-label="Role">${u.role}</td><td data-label="Unit">${u.unitScope ? u.unitScope.toUpperCase() : u.app.toUpperCase()}</td><td data-label="Aksi"><button class="btn btn-danger btn-sm" onclick="delUser(${i})">Del</button></td></tr>`).join(''); b.innerHTML=`<div class="card" style="max-width:600px;"><h4>Tambah User</h4><div class="form-vertical"><label>Identitas</label><input id="n-nama" class="form-control" placeholder="Nama"><input id="n-hp" class="form-control" placeholder="HP"><input id="n-tgl" type="date" class="form-control"><textarea id="n-al" class="form-control" placeholder="Alamat"></textarea><hr><label>Akun</label><input id="n-u" class="form-control" placeholder="Username"><select id="n-r" class="form-control" onchange="toggleUnitSelect(this.value)"><option value="anggota">Anggota</option><option value="ketua">Ketua (Pusat)</option> <option value="anggota">Anggota</option><option value="admin">Admin</option><option value="bendahara">Bendahara</option><option value="sekretaris">Sekretaris</option><option value="marketing">Marketing</option><option value="manager">Manager</option><option value="accounting">Accounting</option><option value="nasabah">Nasabah</option></select><select id="n-unit" class="form-control hidden"><option value="sps">Simpan Pinjam (SPS)</option><option value="kms">Kredit Motor (KMS)</option><option value="gadai">Gadai Syariah</option></select><input id="n-p" type="text" class="form-control" placeholder="Password"><label>Foto</label><input type="file" class="form-control" onchange="readUserPhoto(this)"><button class="btn btn-primary" onclick="addUser()">Simpan User</button></div></div><div class="card"><div class="table-responsive"><table><thead><tr><th>Foto</th><th>User</th><th>Role</th><th>App</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }
             else if(id==='monitoring_pegawai') { t.innerText="Monitoring"; let logs = dbPresensi.map(p => `<tr><td data-label="Waktu">${new Date(p.time).toLocaleString()}</td><td data-label="Nama">${p.user}</td><td data-label="Status">${p.type}</td><td data-label="Ket">${p.ket||'-'}</td></tr>`).join(''); let users = dbUsers.filter(u=>['manager','marketing','accounting'].includes(u.role)).map(u=>`<tr><td data-label="Nama">${u.user}</td><td data-label="Role">${u.role}</td><td data-label="ID"><button class="btn btn-sm btn-primary" onclick="printIDCard('${u.user}','${u.role}')">ID Card</button></td></tr>`).join(''); b.innerHTML=`<div class="card"><h3>Laporan Kehadiran</h3><button class="btn btn-success" onclick="generatePDF('printable-area', 'Laporan_Presensi'); printLaporanPresensi()">Cetak PDF</button><div class="table-responsive"><table><thead><tr><th>Waktu</th><th>Nama</th><th>Status</th><th>Ket</th></tr></thead><tbody>${logs}</tbody></table></div></div><div class="card"><h3>Cetak ID Pegawai</h3><div class="table-responsive"><table><thead><tr><th>Nama</th><th>Jabatan</th><th>Aksi</th></tr></thead><tbody>${users}</tbody></table></div></div>`; }
             else if(id==='laporan_pusat') { t.innerText="Pusat Laporan"; let sar=dbSarpras.map((s,i)=>`<tr><td data-label="Unit">${s.unit}</td><td data-label="Item">${s.item}</td><td data-label="Status">${s.status}</td><td data-label="Aksi">${s.status=='Pending'?`<button class="btn btn-success btn-sm" onclick="accSarpras(${i})">ACC</button>`:''}</td></tr>`).join(''); b.innerHTML=`<div class="card"><h3>Laporan & Database</h3><div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;"><button class="btn btn-success" onclick="generatePDF('printable-area', 'Laporan_Sarpras'); printLaporanSarpras()">Laporan Sarpras</button><button class="btn btn-primary" onclick="generatePDF('printable-area', 'Database_Nasabah'); printDatabaseNasabah()">Database Nasabah</button></div><div class="table-responsive"><table><thead><tr><th>Unit</th><th>Item</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${sar}</tbody></table></div></div>`; }
-            else if(id==='distribusi_modal') { t.innerText="Penyaluran & Limit"; let pendings = dbDana.filter(d => d.status === 'Pending').map((d,i) => `<tr><td data-label="Tgl">${new Date(d.date).toLocaleDateString()}</td><td data-label="Unit">${d.unit.toUpperCase()}</td><td data-label="Jml">Rp ${parseInt(d.amount).toLocaleString()}</td><td data-label="Aksi"><button class="btn btn-sm btn-success" onclick="accDana('${d.id}')">ACC</button></td></tr>`).join(''); let history = dbDana.filter(d => d.status === 'Approved').map(d => `<tr><td data-label="Tgl">${new Date(d.date).toLocaleDateString()}</td><td data-label="Unit">${d.unit.toUpperCase()}</td><td data-label="Jml">Rp ${parseInt(d.amount).toLocaleString()}</td><td data-label="Ket">${d.desc}</td>${activeUser.role==='BENDAHARA' && d.desc.includes('Modal Awal') ? `<td data-label="Aksi"><button class="btn btn-danger btn-sm" onclick="deleteModalAwal('${d.id}')">Hapus</button></td>` : ''}</tr>`).join(''); let addModalHtml = activeUser.role === 'BENDAHARA' ? `<h4>Tambah Modal Awal BMT</h4><div class="form-vertical" style="background:#e8f5e9; padding:15px; border-radius:8px; margin-bottom:20px;"><select id="bm-unit" class="form-control"><option value="sps">Simpan Pinjam</option><option value="kms">Kredit Motor</option><option value="gadai">Gadai Syariah</option></select><input id="bm-amt" type="number" class="form-control" placeholder="Jumlah Modal Awal (Rp)"><button class="btn btn-success" onclick="addModalAwal()"><i class="fas fa-plus-circle"></i> Tambah Modal Awal</button></div>` : ''; b.innerHTML = `<div class="card" style="border-left: 5px solid red;"><h4>Batasan Penggunaan Dana</h4><div class="form-vertical"><div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;"><div><label>Limit SPS (%)</label><input type="number" id="lim-sps" class="form-control" value="${settings.limits.sps}"></div><div><label>Limit KMS (%)</label><input type="number" id="lim-kms" class="form-control" value="${settings.limits.kms}"></div><div><label>Limit Gadai (%)</label><input type="number" id="lim-gadai" class="form-control" value="${settings.limits.gadai}"></div></div><button class="btn btn-danger" onclick="saveLimits()">Simpan & Kunci</button></div></div>${activeUser.role==='BENDAHARA' ? `<div class="card">${addModalHtml}</div>` : ''}<div class="card"><h4>Approval & Penyaluran <button class="btn btn-sm btn-primary" style="float:right" onclick="generatePDF('printable-area', 'Laporan_Penyaluran'); printLaporanPenyaluran()">Cetak Laporan</button></h4><div class="table-responsive"><table><thead><tr><th>Tgl</th><th>Unit</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>${pendings.length?pendings:'<tr><td colspan="4">Tidak ada pengajuan.</td></tr>'}</tbody></table></div><br><h4>Input Penyaluran Manual</h4><div class="form-vertical"><select id="m-unit" class="form-control"><option value="sps">Simpan Pinjam</option><option value="kms">Kredit Motor</option><option value="gadai">Gadai Syariah</option></select><input id="m-amount" type="number" class="form-control" placeholder="Nominal (Rp)"><input id="m-desc" class="form-control" placeholder="Ket"><button class="btn btn-primary" onclick="saveModal('Approved')">Salurkan</button></div></div><div class="card"><h4>Riwayat</h4><div class="table-responsive"><table><thead><tr><th>Tgl</th><th>Unit</th><th>Nominal</th><th>Ket</th>${activeUser.role==='BENDAHARA'?'<th>Aksi</th>':''}</tr></thead><tbody>${history}</tbody></table></div></div>`; }
+            else if(id==='distribusi_modal') { 
+    t.innerText="Penyaluran & Limit"; 
+    
+    let totalDistribusi = dbDana.filter(d => d.status === 'Approved').reduce((a,b) => a + parseInt(b.amount), 0);
+
+    let pendings = dbDana.filter(d => d.status === 'Pending').map((d,i) => `<tr><td data-label="Tgl">${new Date(d.date).toLocaleDateString()}</td><td data-label="Unit">${d.unit.toUpperCase()}</td><td data-label="Jml">Rp ${parseInt(d.amount).toLocaleString()}</td><td data-label="Aksi"><button class="btn btn-sm btn-success" onclick="accDana('${d.id}')">PROSES</button></td></tr>`).join(''); 
+    
+    let history = dbDana.filter(d => d.status === 'Approved' || d.status === 'Pending Ketua').map(d => {
+        let statusBadge = d.status === 'Pending Ketua' ? '<span class="badge" style="background:orange;color:white">Menunggu Ketua</span>' : '<span class="badge" style="background:green;color:white">Sukses</span>';
+        return `<tr><td data-label="Tgl">${new Date(d.date).toLocaleDateString()}</td><td data-label="Unit">${d.unit.toUpperCase()}</td><td data-label="Jml">Rp ${parseInt(d.amount).toLocaleString()}</td><td data-label="Ket">${d.desc}</td><td data-label="Status">${statusBadge}</td>${activeUser.role==='BENDAHARA' && d.desc.includes('Modal Awal') ? `<td data-label="Aksi"><button class="btn btn-danger btn-sm" onclick="deleteModalAwal('${d.id}')">Hapus</button></td>` : '<td>-</td>'}</tr>`;
+    }).join(''); 
+    
+    let addModalHtml = activeUser.role === 'BENDAHARA' ? `
+        <div class="card" style="background:var(--primary-gradient); color:white;">
+            <h3>Total Modal Terdistribusi</h3>
+            <h1>Rp ${totalDistribusi.toLocaleString()}</h1>
+            <small>Akumulasi seluruh modal unit</small>
+        </div>
+        <h4>Tambah Modal Awal BMT</h4>
+        <div class="form-vertical" style="background:#e8f5e9; padding:15px; border-radius:8px; margin-bottom:20px;">
+            <select id="bm-unit" class="form-control"><option value="sps">Simpan Pinjam</option><option value="kms">Kredit Motor</option><option value="gadai">Gadai Syariah</option></select>
+            <input id="bm-amt" type="number" class="form-control" placeholder="Jumlah Modal Awal (Rp)">
+            <button class="btn btn-success" onclick="addModalAwal()"><i class="fas fa-plus-circle"></i> Tambah Modal Awal</button>
+        </div>` : ''; 
+        
+    b.innerHTML = `
+        <div class="card" style="border-left: 5px solid red;">
+            <h4>Batasan Penggunaan Dana</h4>
+            <div class="form-vertical">
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                    <div><label>Limit SPS (%)</label><input type="number" id="lim-sps" class="form-control" value="${settings.limits.sps}"></div>
+                    <div><label>Limit KMS (%)</label><input type="number" id="lim-kms" class="form-control" value="${settings.limits.kms}"></div>
+                    <div><label>Limit Gadai (%)</label><input type="number" id="lim-gadai" class="form-control" value="${settings.limits.gadai}"></div>
+                </div>
+                <button class="btn btn-danger" onclick="saveLimits()">Simpan & Kunci</button>
+            </div>
+        </div>
+        ${activeUser.role==='BENDAHARA' ? `<div>${addModalHtml}</div>` : ''}
+        <div class="card">
+            <h4>Approval & Penyaluran</h4>
+            <div class="table-responsive"><table><thead><tr><th>Tgl</th><th>Unit</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>${pendings.length?pendings:'<tr><td colspan="4">Tidak ada pengajuan unit.</td></tr>'}</tbody></table></div>
+            <br>
+            <h4>Input Penyaluran Manual (Bendahara)</h4>
+            <div class="form-vertical">
+                <select id="m-unit" class="form-control"><option value="sps">Simpan Pinjam</option><option value="kms">Kredit Motor</option><option value="gadai">Gadai Syariah</option></select>
+                <input id="m-amount" type="number" class="form-control" placeholder="Nominal (Rp)">
+                <input id="m-desc" class="form-control" placeholder="Ket">
+                <button class="btn btn-primary" onclick="saveModal('Pending Ketua')">Ajukan ke Ketua</button>
+            </div>
+        </div>
+        <div class="card">
+            <h4>Riwayat Distribusi</h4>
+            <div class="table-responsive"><table><thead><tr><th>Tgl</th><th>Unit</th><th>Nominal</th><th>Ket</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${history}</tbody></table></div>
+        </div>`; 
+}
             else if(id==='dana_unit') { 
                 t.innerText="Manajemen Dana (Revolving)"; 
                 
@@ -1773,7 +1921,35 @@ function prosesPelunasan(id, totalHutangAwal) {
 
         function deleteLunas(id) { if(confirm("Hapus permanen?")) { let idx = dbNasabah.findIndex(x => x.id == id); dbNasabah.splice(idx, 1); saveToCloud(); page('laporan_detail'); } }
         function printArsipLunas() { let lunas = dbNasabah.filter(x => x.unit === activeApp && x.payStatus === 'Lunas'); let rows = lunas.map((x,i) => `<tr><td>${i+1}</td><td>${x.nama}</td><td>${x.unit.toUpperCase()}</td><td>Rp ${parseInt(x.plafond).toLocaleString()}</td></tr>`).join(''); let html = `<div class="paper"><div class="bank-header"><img src="${settings.logo}" class="bank-logo"><div class="bank-info"><h1>${settings.nama}</h1><p>ARSIP NASABAH LUNAS</p></div></div><div class="doc-body"><table class="fin-table"><thead><tr><th>No</th><th>Nama</th><th>Unit</th><th>Plafond</th></tr></thead><tbody>${rows}</tbody></table><br><div style="text-align:right">Manager Unit</div></div></div>`; document.getElementById('printable-area').innerHTML = html; }
-        function addModalAwal() { let unit = document.getElementById('bm-unit').value; let amt = document.getElementById('bm-amt').value; if(!amt) return alert("Isi nominal!"); dbDana.push({id: Date.now(), date: Date.now(), unit: unit, amount: amt, status: 'Approved', desc: 'Modal Awal BMT'}); saveToCloud(); alert("Modal Awal Ditambahkan"); page('distribusi_modal'); }
+        function addModalAwal() { 
+    let unit = document.getElementById('bm-unit').value; 
+    let amt = document.getElementById('bm-amt').value; 
+    
+    if(!amt || parseInt(amt) <= 0) return alert("Isi nominal yang benar!"); 
+    
+    // 1. Masuk ke database Dana (Pencatatan Modal Unit)
+    dbDana.push({
+        id: Date.now(), 
+        date: Date.now(),
+        unit: unit, 
+        amount: amt, 
+        status: 'Approved', // Modal awal langsung aktif karena dari Bendahara/Pusat sendiri
+        desc: 'Modal Awal BMT'
+    }); 
+    
+    // 2. MASUK KE KAS PUSAT (Script Tambahan)
+    dbArusKas.push({
+        date: Date.now(),
+        unit: 'induk',
+        type: 'Masuk',
+        amount: amt,
+        desc: `Suntikan Modal Awal untuk Unit ${unit.toUpperCase()}`
+    });
+
+    saveToCloud(); 
+    alert("Modal Awal Ditambahkan & Masuk Kas BMT!"); 
+    page('distribusi_modal'); 
+}
         function deleteModalAwal(id) { if(confirm("Hapus Modal Awal ini?")) { let idx = dbDana.findIndex(x => x.id == id); dbDana.splice(idx, 1); saveToCloud(); page('distribusi_modal'); } }
         function toggleUnitSelect(val) { let sel = document.getElementById('n-unit'); if(val === 'marketing' || val === 'manager' || val === 'accounting') { sel.classList.remove('hidden'); } else { sel.classList.add('hidden'); } }
         function toggleChat() { let box = document.getElementById('chat-box'); box.style.display = box.style.display === 'flex' ? 'none' : 'flex'; if(box.style.display === 'flex') renderChat(); }
@@ -1866,10 +2042,48 @@ function prosesPelunasan(id, totalHutangAwal) {
         function autoFillIDCard(user) { let u = dbUsers.find(x => x.user === user); if(u) { document.getElementById('idc-name').value = u.user; document.getElementById('idc-role').value = u.role.toUpperCase(); document.getElementById('prev-photo').src = u.photo || idCardTempPhoto; updateIDPreview(); } }
         function saveID() { settings.nama=document.getElementById('s-nm').value; settings.izin=document.getElementById('s-iz').value; settings.alamat=document.getElementById('s-al').value; settings.email=document.getElementById('s-em').value; settings.wa=document.getElementById('s-wa').value; saveToCloud(); renderIdentitas(); alert('Saved!'); }
         function saveLimits() { settings.limits.sps = document.getElementById('lim-sps').value; settings.limits.kms = document.getElementById('lim-kms').value; settings.limits.gadai = document.getElementById('lim-gadai').value; saveToCloud(); alert('Saved'); }
-        function accDana(id) { let i = dbDana.findIndex(d=>d.id==id); dbDana[i].status='Approved'; saveToCloud(); if(activeUser.role==='KETUA') page('approval_pusat'); else page('distribusi_modal'); }
+        function accDana(id) { 
+    let i = dbDana.findIndex(d=>d.id==id); 
+    if(i === -1) return;
+
+    if (activeUser.role === 'KETUA') {
+        // Jika KETUA yang klik, baru sah jadi Approved
+        dbDana[i].status = 'Approved';
+        
+        // Opsional: Kurangi Kas Induk saat Ketua ACC (Uang benar-benar keluar)
+        dbArusKas.push({
+            date: Date.now(), 
+            unit: 'induk', 
+            type: 'Keluar', 
+            amount: dbDana[i].amount, 
+            desc: `Penyaluran Modal ke ${dbDana[i].unit} (ACC Ketua)`
+        });
+
+        alert("ACC KETUA BERHASIL. Dana Disalurkan.");
+    } else {
+        // Jika BENDAHARA yang klik
+        dbDana[i].status = 'Pending Ketua'; 
+        alert("DISETUJUI BENDAHARA. Menunggu ACC Ketua.");
+    }
+    
+    saveToCloud(); 
+    if(activeUser.role==='KETUA') page('approval_pusat'); else page('distribusi_modal'); 
+}
         function reqDana() { dbDana.push({id: Date.now(), date: Date.now(), unit: activeApp, amount: document.getElementById('req-amt').value, status: 'Pending', desc: document.getElementById('req-desc').value}); saveToCloud(); alert('Sent'); page('dana_unit'); }
         function sendSarpras() { dbSarpras.push({unit:activeApp, item:document.getElementById('sp-i').value, alasan:document.getElementById('sp-a').value, status:'Pending'}); saveToCloud(); alert('Sent'); }
-        function accSarpras(i) { dbSarpras[i].status='Approved'; saveToCloud(); if(activeUser.role==='KETUA') page('approval_pusat'); else page('sarpras_approval'); }
+        function accSarpras(i) { 
+    // i adalah index dari dbSarpras
+    if (activeUser.role === 'KETUA') {
+        dbSarpras[i].status = 'Approved';
+        alert("ACC KETUA BERHASIL. Sarpras Disetujui.");
+    } else {
+        dbSarpras[i].status = 'Pending Ketua';
+        alert("DISETUJUI SEKRETARIS. Menunggu ACC Ketua.");
+    }
+    
+    saveToCloud(); 
+    if(activeUser.role==='KETUA') page('approval_pusat'); else page('sarpras_approval'); 
+}
         function saveSurat(j) { let n=j==='Keluar'?`BIMA/SK/${Math.floor(Math.random()*1000)}/2026`:'-'; dbSurat.push({no:n, jenis:j, tujuan:document.getElementById('s-tuj').value, perihal:document.getElementById('s-per').value, isi:document.getElementById('s-isi').value}); saveToCloud(); alert('Saved '+n); page('surat_induk'); }
         function wipeData(type) { if(!confirm("Yakin hapus data?")) return; if(type === 'induk') { settings = defaultConfig; dbUsers = defaultUsers; dbNasabah = []; dbSarpras = []; dbSurat = []; dbPresensi = []; dbDana = []; dbArusKas = []; dbSimpananWajib = []; dbInstruksi = []; dbChat = []; } else { dbNasabah = dbNasabah.filter(x => x.unit !== type); dbDana = dbDana.filter(x => x.unit !== type); dbSarpras = dbSarpras.filter(x => x.unit !== type); dbArusKas = dbArusKas.filter(x => x.unit !== type); } saveToCloud(); location.reload(); }
         
@@ -2091,7 +2305,7 @@ function prosesPelunasan(id, totalHutangAwal) {
                 dbArusKas.push({
                     date: Date.now(),
                     unit: activeApp,
-                    type: 'Masuk',
+                                        type: 'Masuk',
                     amount: biayaAdmin,
                     desc: `Pendapatan Admin Akad a.n ${d.nama}`
                 });
@@ -2103,7 +2317,26 @@ function prosesPelunasan(id, totalHutangAwal) {
             let danaDiterima = parseInt(nominal) - biayaAdmin;
             alert(`BERHASIL DI-ACC!\n\nPlafond: Rp ${parseInt(nominal).toLocaleString()}\nAdmin: Rp ${biayaAdmin.toLocaleString()}\n\nDiterima Nasabah: Rp ${danaDiterima.toLocaleString()}`);
         }
-        function saveModal(st) { let u = document.getElementById('m-unit').value; let a = document.getElementById('m-amount').value; dbDana.push({id: Date.now(), date: Date.now(), unit: u, amount: a, status: st, desc: document.getElementById('m-desc').value}); saveToCloud(); alert('Saved'); page('distribusi_modal'); }
+        function saveModal(st) { 
+    // st biasanya dikirim 'Approved' di kode lama, kita paksa logika di sini
+    let finalStatus = (activeUser.role === 'KETUA') ? 'Approved' : 'Pending Ketua';
+    
+    let u = document.getElementById('m-unit').value; 
+    let a = document.getElementById('m-amount').value; 
+    
+    dbDana.push({
+        id: Date.now(), 
+        date: Date.now(), 
+        unit: u, 
+        amount: a, 
+        status: finalStatus, 
+        desc: document.getElementById('m-desc').value
+    }); 
+    
+    saveToCloud(); 
+    alert(finalStatus === 'Approved' ? 'Tersimpan & Aktif' : 'Terkirim ke Ketua'); 
+    page('distribusi_modal'); 
+}
 // --- SCRIPT DARURAT (VERSI PASSWORD) ---
         function forceUpdatePermissions() {
             // 1. MUNCULKAN POPUP PASSWORD
@@ -2384,7 +2617,57 @@ function runAIScore(id) {
 
     }, 2000); // Durasi animasi loading
 }   
-                             
+       // --- FITUR BARU: MARKETING CHECKING ---
+
+// 1. Fungsi Bendahara Mengajukan Status
+function ajukanStatusMarketing(user, isEligible) {
+    if(!confirm(`Ajukan status ${isEligible ? 'LAYAK' : 'TIDAK LAYAK'} untuk ${user} ke Ketua?`)) return;
+
+    dbMarketingReq.push({
+        id: Date.now(),
+        target: user,
+        type: isEligible, // true = layak, false = tidak layak
+        status: 'Pending Ketua',
+        reqBy: activeUser.user,
+        date: Date.now()
+    });
+    
+    saveToCloud();
+    alert("Pengajuan terkirim ke Ketua.");
+    // Refresh halaman yang relevan (misal kelayakan_marketing)
+    page('kelayakan_marketing'); 
+}
+
+// 2. Fungsi Ketua ACC Status
+function accMarketingReq(id) {
+    let reqIdx = dbMarketingReq.findIndex(m => m.id == id);
+    if(reqIdx === -1) return;
+    
+    let req = dbMarketingReq[reqIdx];
+    
+    // Cari user asli dan update
+    let uIdx = dbUsers.findIndex(u => u.user === req.target);
+    if(uIdx !== -1) {
+        dbUsers[uIdx].isEligible = req.type;
+        dbMarketingReq[reqIdx].status = 'Approved';
+        
+        saveToCloud();
+        alert(`Sukses! Status ${req.target} diubah menjadi ${req.type ? 'LAYAK' : 'TIDAK LAYAK'}.`);
+        page('approval_pusat');
+    } else {
+        alert("User tidak ditemukan.");
+    }
+}
+
+// 3. Tambahan: Fungsi Tolak Dana (Opsional, biar ketua bisa tolak)
+function rejectDana(id) {
+    let i = dbDana.findIndex(d=>d.id==id);
+    if(i !== -1) {
+        dbDana[i].status = 'Rejected';
+        saveToCloud();
+        page('approval_pusat');
+    }
+}                      
     </script>
     <div id="mobile-bottom-nav"></div>
 </body>
