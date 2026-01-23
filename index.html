@@ -744,7 +744,7 @@
 
         function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
         function resizeImage(file, callback, width=300) { const reader = new FileReader(); reader.readAsDataURL(file); reader.onload = function(event) { const img = new Image(); img.src = event.target.result; img.onload = function() { const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d'); const scaleFactor = width / img.width; canvas.width = width; canvas.height = img.height * scaleFactor; ctx.drawImage(img, 0, 0, canvas.width, canvas.height); callback(canvas.toDataURL('image/jpeg', 0.8)); } } }
-        function updateLogo(input) { if(input.files[0]) { resizeImage(input.files[0], (res) => { settings.logo = res; document.getElementById('gw-logo').src = res; saveToCloud(); alert("Logo Diperbarui!"); renderIdentitas(); }, 300); } }
+        function updateLogo(input) { if(input.files[0]) { resizeImage(input.files[0], (res) => { settings.logo = res; document.getElementById('gw-logo-main').src = res; saveToCloud(); alert("Logo Diperbarui!"); renderIdentitas(); }, 300); } }
         function updateWall(input) { if(input.files[0]) resizeImage(input.files[0], (res) => { settings.wallpaper = res; alert("Wallpaper Siap! Simpan."); }, 1000); }
         function readFoto(input) { if(input.files[0]) resizeImage(input.files[0], (res) => { tempFoto = res; alert("Foto Siap!"); }, 300); }
         function readUserPhoto(input) { if(input.files[0]) resizeImage(input.files[0], (res) => { tempUserPhoto = res; alert("Foto Pegawai Siap!"); }, 300); }
